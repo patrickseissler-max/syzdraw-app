@@ -40,10 +40,23 @@
     const prev = h('div', { class: 'cd-prev', title: 'Neue Farbe' }), oldp = h('div', { class: 'cd-old', title: 'Ursprüngliche Farbe' });
     const swap = h('button', { class: 'pbtn', title: 'Ursprüngliche Farbe wiederherstellen', html: ic('undo', 22), onclick: () => { col = U.clone(orig); hsb = rgb2hsb(U.toRgb(col)); sync(); } });
     const eye = h('button', { class: 'pbtn', title: 'Farbe vom Bildschirm aufnehmen', html: ic('pipette', 22), onclick: async () => { if (!window.EyeDropper) { SD.toast('Die Bildschirm-Pipette wird von diesem Browser nicht unterstützt.'); return; } try { const r = await new EyeDropper().open(), v = U.fromHex(r.sRGBHex); if (v) { setRgb(U.toRgb(v)); hsb = rgb2hsb(rgbNow()); sync(); } } catch (e) { } } });
-    const palView = h('div', { class: 'cd-pal' }, (SD.PAL || []).map(c => h('div', { class: 'sw', style: `background:${U.css(c)}`, title: U.colLabel(c), onclick: () => { col = U.toMode(U.clone(c), col.m); hsb = rgb2hsb(rgbNow()); sync(); } })));
+    const palBox = h('div', { class: 'cd-palbox' });
+    const palView = h('div', { class: 'cd-pal' });
+    const palSel = h('select', { class: 'cd-sel', style: 'margin:0 0 6px;width:100%' }, h('option', { value: 'cur' }, 'Aktuelle Palette'), h('option', { value: 'pt' }, 'PANTONE (alle)'));
+    const palQ = h('input', { type: 'search', placeholder: 'PANTONE suchen, z. B. 185', style: 'display:none;width:100%;box-sizing:border-box;margin:0 0 6px;padding:5px 7px' });
+    let ptName = '';
+    const fillPal = () => {
+      palView.innerHTML = ''; const pt = palSel.value === 'pt'; palQ.style.display = pt ? '' : 'none';
+      if (!pt) { (SD.PAL || []).forEach(c => palView.append(h('div', { class: 'sw', style: `background:${U.css(c)}`, title: (c.name ? c.name + ' – ' : '') + U.colLabel(c), onclick: () => { ptName = c.name || ''; col = U.toMode(U.clone(c), col.m); hsb = rgb2hsb(rgbNow()); sync(); } }))); return; }
+      const t = palQ.value.trim().toLowerCase().replace(/^pantone\s*/, '');
+      (SD.PANTONE || []).filter(p => !t || p[0].toLowerCase().replace('pantone ', '').includes(t)).forEach(p => palView.append(h('div', { class: 'sw', style: `background:rgb(${p[5]},${p[6]},${p[7]})`, title: p[0] + ' – C:' + p[1] + ' M:' + p[2] + ' Y:' + p[3] + ' K:' + p[4],
+        onclick: () => { ptName = p[0]; col = col.m === 'rgb' ? U.rgb(p[5], p[6], p[7]) : U.cmyk(p[1], p[2], p[3], p[4]); hsb = rgb2hsb(rgbNow()); sync(); nameIn.value = p[0]; } })));
+    };
+    palSel.addEventListener('change', fillPal); palQ.addEventListener('input', fillPal); fillPal();
+    palBox.append(palSel, palQ, palView);
     const viewSel = h('select', { class: 'cd-sel' }, h('option', {}, 'HSB - Auf Farbton basierend'));
     const rb = (id, label) => h('label', { class: 'cd-radio' }, h('input', { type: 'radio', name: 'cdv', checked: id === view, onchange: () => { view = id; layout(); } }), label);
-    function layout() { left.innerHTML = ''; left.append(h('div', { class: 'cd-radios' }, rb('views', 'Farbansichten'), rb('pal', 'Farbpaletten'))); if (view === 'views') left.append(viewSel, sb, hue); else left.append(palView); left.append(h('div', { class: 'cd-prevrow' }, h('div', { class: 'cd-pvbox' }, prev, oldp), swap, h('span', { style: 'flex:1' }), eye)); sync(); }
+    function layout() { left.innerHTML = ''; left.append(h('div', { class: 'cd-radios' }, rb('views', 'Farbansichten'), rb('pal', 'Farbpaletten'))); if (view === 'views') left.append(viewSel, sb, hue); else left.append(palBox); left.append(h('div', { class: 'cd-prevrow' }, h('div', { class: 'cd-pvbox' }, prev, oldp), swap, h('span', { style: 'flex:1' }), eye)); sync(); }
     /* Felder */
     const fields = [];
     function F(label, get, set, max, w) {

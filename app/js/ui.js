@@ -256,7 +256,8 @@
     std: ['Standard', ['E4002B', 'F04E1B', 'F58220', 'FDB913', 'D4A017', 'FFE600', 'B5D334', '7AC143', '2E9F3F', '00A76D', '0B6B3A', '00B2A9', '00AEEF', '5BC0EB', '0072CE', '1C3F94', '14235E', '3F2B96', '7B2D8E', 'A05EB5', 'E6007E', 'FF5CA8', 'F7A8C4', 'C77B8B', '7A1230', '9B1B1E', '7A4A21', 'B5651D', 'A67B5B', 'E3CBA8', '6B7A23', 'A3A06A', '8C6A2F', 'B8E6D0', 'C9B8E8', 'FFCBA4']],
     pastell: ['Pastell', ['FFB3BA', 'FFCBA4', 'FFDFBA', 'FFF3B0', 'E6F2B0', 'BAFFC9', 'B0EBD8', 'BAE1FF', 'B3C7FF', 'D0B8FF', 'F0B8F0', 'FFB8DC', 'F2D0D0', 'D9C7B0', 'C7D9C7', 'C7D5E0']],
     erde: ['Erdtöne', ['3B2A1E', '5C4033', '7A4A21', '8C6A2F', 'A0522D', 'B5651D', 'C68E5A', 'D2B48C', 'E3CBA8', 'F0E2C8', '556B2F', '6B7A23', '8A9A5B', 'A3A06A', '4E5B4A', '7A5C58', '9B6B6B', 'B08D7B']],
-    grau: ['Graustufen', []]
+    grau: ['Graustufen', []],
+    pantone: ['PANTONE (alle)', []]
   };
   S.palSet = S.palSet || 'std'; S.palMode = S.palMode || 'cmyk';
   S.palEdit = S.palEdit || {};
@@ -283,6 +284,7 @@
   })();
   function paletteColors() {
     const arr = [], m = S.palMode;
+    if (S.palSet === 'pantone' && SD.PANTONE) return SD.PANTONE.map(p => { const c = m === 'rgb' ? U.rgb(p[5], p[6], p[7]) : U.cmyk(p[1], p[2], p[3], p[4]); c.name = p[0]; return c; });
     if (S.palEdit[S.palSet + '/' + m]) return U.clone(S.palEdit[S.palSet + '/' + m]);
     const mk = rgb => m === 'rgb' ? U.rgb(...rgb) : U.cmyk(...U.rgbToCmyk(...rgb));
     arr.push(m === 'rgb' ? U.toMode(U.cmyk(95, 95, 45, 95), 'rgb') : U.cmyk(95, 95, 45, 95));   // Tiefschwarz ganz oben
@@ -318,12 +320,35 @@
     SD.dialog({ title: 'Palette bearbeiten – ' + PSETS[S.palSet][0] + ' (' + S.palMode.toUpperCase() + ')', width: 560, body: [bar, grid, h('div', { class: 'pe-hint' }, 'Farbe anklicken zum Auswählen, Doppelklick zum Ändern.')],
       buttons: [{ label: 'Abbrechen' }, { label: 'OK', primary: true, onclick: () => { S.palEdit[key] = list; try { localStorage.setItem('sd.palEdit', JSON.stringify(S.palEdit)); } catch (e) { } buildPalette(); } }] });
   };
+
+  SD.A['pal.pantone'] = function () {
+    const P = SD.PANTONE || [], m = S.palMode;
+    const col = p => { const c = m === 'rgb' ? U.rgb(p[5], p[6], p[7]) : U.cmyk(p[1], p[2], p[3], p[4]); c.name = p[0]; return c; };
+    const q = h('input', { type: 'search', placeholder: 'Suchen: Nummer oder Name, z. B. 185 oder Cool Gray', style: 'width:100%;padding:6px 8px;box-sizing:border-box' });
+    const info = h('div', { class: 'pe-hint' }, '');
+    const grid = h('div', { class: 'pe-grid', style: 'max-height:340px;overflow:auto' });
+    const draw = () => {
+      const t = q.value.trim().toLowerCase().replace(/^pantone\s*/, ''); grid.innerHTML = '';
+      const list = P.filter(p => !t || p[0].toLowerCase().replace('pantone ', '').includes(t));
+      list.slice(0, 400).forEach(p => {
+        const sw = h('div', { class: 'sw pe', style: `background:rgb(${p[5]},${p[6]},${p[7]})`, title: p[0] + ' – C:' + p[1] + ' M:' + p[2] + ' Y:' + p[3] + ' K:' + p[4] });
+        sw.addEventListener('mouseenter', () => info.textContent = p[0] + '   C ' + p[1] + '  M ' + p[2] + '  Y ' + p[3] + '  K ' + p[4] + '   |   R ' + p[5] + '  G ' + p[6] + '  B ' + p[7]);
+        sw.addEventListener('click', () => SD.setFillColor(col(p)));
+        sw.addEventListener('contextmenu', e => { e.preventDefault(); SD.setStrokeColor(col(p)); });
+        grid.append(sw);
+      });
+      if (!list.length) grid.append(h('div', { class: 'pe-hint' }, 'Keine Treffer.'));
+      else if (list.length > 400) grid.append(h('div', { class: 'pe-hint' }, list.length + ' Treffer – bitte Suche eingrenzen.'));
+    };
+    q.addEventListener('input', draw); draw();
+    SD.dialog({ title: 'PANTONE-Farben', width: 560, body: [q, grid, info, h('div', { class: 'pe-hint' }, 'Linksklick: Füllung, Rechtsklick: Umriss. Werte sind Näherungen (CMYK/RGB), kein Original-Pantone-Fächer.')], buttons: [{ label: 'Schließen', primary: true }] });
+  };
   SD.A['pal.mode'] = k => { S.palMode = k; buildPalette(); };
   function palMenu(btn) {
     closeMenus();
     const pop = buildMenuPop([
       ...Object.keys(PSETS).map(k => [PSETS[k][0], 'pal.set', '', { arg: k, radio: true, check: () => S.palSet === k }]), '-',
-      ['Palette bearbeiten…', 'pal.edit'], '-',
+      ['PANTONE-Farben suchen…', 'pal.pantone'], ['Palette bearbeiten…', 'pal.edit'], '-',
       ['CMYK-Farben', 'pal.mode', '', { arg: 'cmyk', radio: true, check: () => S.palMode === 'cmyk' }],
       ['RGB-Farben', 'pal.mode', '', { arg: 'rgb', radio: true, check: () => S.palMode === 'rgb' }]]);
     const r = btn.getBoundingClientRect(); pop.style.position = 'fixed'; pop.style.top = r.top + 'px'; pop.style.right = (innerWidth - r.left + 4) + 'px'; pop.style.left = 'auto';
@@ -338,7 +363,7 @@
     none.addEventListener('click', () => SD.setFillColor(null)); none.addEventListener('contextmenu', e => { e.preventDefault(); SD.setStrokeColor(null); });
     inner.append(none);
     PAL.forEach(col => {
-      const sw = h('div', { class: 'sw', style: `background:${U.css(col)}`, title: U.colLabel(col) + ' (Linksklick: Füllung, Rechtsklick: Umriss)' });
+      const sw = h('div', { class: 'sw', style: `background:${U.css(col)}`, title: (col.name ? col.name + ' – ' : '') + U.colLabel(col) + ' (Linksklick: Füllung, Rechtsklick: Umriss)' });
       sw.addEventListener('click', () => SD.setFillColor(U.clone(col)));
       sw.addEventListener('contextmenu', e => { e.preventDefault(); SD.setStrokeColor(U.clone(col)); });
       inner.append(sw);

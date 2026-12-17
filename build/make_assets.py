@@ -47,3 +47,4 @@ ic2 = src.resize((44, 44), Image.LANCZOS)
 hd.paste(ic2, (98, 6), ic2)
 hd.save(os.path.join(out, 'installerHeader.bmp'))
 print('Assets erzeugt')
+# Neubau: deb ohne Empfehlungen

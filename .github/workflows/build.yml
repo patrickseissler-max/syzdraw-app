@@ -34,6 +34,16 @@ jobs:
       - run: python build/make_assets.py
       - run: npm install
       - run: npx electron-builder --linux --publish never
+      - name: Empfehlungen aus der .deb entfernen (keine Zusatzdownloads)
+        run: |
+          for f in dist/*.deb; do
+            d=$(mktemp -d)
+            dpkg-deb -R "$f" "$d"
+            sed -i '/^Recommends:/d' "$d/DEBIAN/control"
+            dpkg-deb -b --root-owner-group "$d" "$f.new"
+            mv "$f.new" "$f"
+            dpkg-deb -I "$f"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: SyZDraw-Linux

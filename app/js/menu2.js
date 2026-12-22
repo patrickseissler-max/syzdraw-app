@@ -355,3 +355,14 @@
   });
   delete SD.KEYS['ctrl+w'];
 })(window.SD);
+
+/* Desktop-Programm (Electron): eigene Titelleiste ausblenden, per Doppelklick/Dateizuordnung übergebene Dateien öffnen, Schließen mit Rückfrage */
+(function () {
+  if (!window.syzDesktop) return;
+  const go = () => {
+    const ap = document.getElementById('app'); if (ap) ap.classList.add('desk');
+    window.syzDesktop.onOpenFile(f => { try { SD.IO.openFile(new File([f.data], f.name)); } catch (e) { console.error(e); SD.toast('Datei konnte nicht geöffnet werden: ' + e.message); } });
+    window.syzDesktop.onCloseRequest(() => SD.confirmAppClose(() => window.syzDesktop.closeNow()));
+  };
+  if (document.readyState === 'complete') setTimeout(go, 0); else window.addEventListener('load', () => setTimeout(go, 50));
+})();

@@ -54,6 +54,7 @@
     ['Objekt', [
       ['Effekt löschen', 'fx.clear', '', dis(N0)], '-',
       { sub: 'Ausrichten und verteilen', items: [['Links', 'al.l', 'L'], ['Rechts', 'al.r', 'R'], ['Oben', 'al.t', 'T'], ['Unten', 'al.b', 'B'], ['Horizontal zentrieren', 'al.ch', 'C'], ['Vertikal zentrieren', 'al.cv', 'E'], ['Auf Seite zentrieren', 'obj.center', 'P'], '-', ['Ausrichten und verteilen…', 'win.align', 'Strg+Umschalt+A']] },
+      { sub: 'Transformieren', items: [['Transformation…', 'win.transform', 'Alt+F9'], '-', ['Horizontal spiegeln', 'obj.fliph', '', dis(N0)], ['Vertikal spiegeln', 'obj.flipv', '', dis(N0)]] },
       { sub: 'Anordnung', items: [['In den Vordergrund', 'ord.front', 'Umschalt+BildAuf'], ['In den Hintergrund', 'ord.back', 'Umschalt+BildAb'], ['Eine Ebene nach vorn', 'ord.fwd', 'Strg+BildAuf'], ['Eine Ebene nach hinten', 'ord.bwd', 'Strg+BildAb'], '-', ['Reihenfolge umkehren', 'ord.rev']] },
       { sub: 'Gruppieren', items: [['Gruppieren', 'obj.group', 'Strg+G', dis(N2)], ['Gruppierung aufheben', 'obj.ungroup', 'Strg+U', dis(() => !sels().some(o => o.type === 'group'))], ['Alle Gruppierungen aufheben', 'obj.ungroupall', '', dis(() => !sels().some(o => o.type === 'group'))]] },
       { sub: 'Ausblenden', items: [['Objekt ausblenden', 'obj.hide', '', dis(N0)], ['Alle einblenden', 'obj.showall']] },
@@ -65,7 +66,12 @@
       ['Eigenschaften', 'win.props', 'Alt+Eingabe'], ['Objekte', 'win.objects'], ['Seiten', 'win.pages']]],
     ['Effekte', [
       ['Überblendung…', 'fx.blend', '', dis(() => sels().length !== 2)],
-      ['Kontur…', 'fx.contour', 'Strg+F9', dis(() => !sels().some(o => o.type === 'shape' || o.type === 'path' || o.type === 'text'))]]],
+      ['Kontur…', 'fx.contour', 'Strg+F9', dis(() => !sels().some(o => o.type === 'shape' || o.type === 'path' || o.type === 'text'))], '-',
+      { sub: 'Schlagschatten', items: [['Schatten hinzufügen', 'fx.shadow', '', dis(N0)], ['Schatten entfernen', 'fx.shadowoff', '', dis(N0)]] },
+      { sub: 'Transparenz', items: [['Transparenz hinzufügen (50 %)', 'fx.trans', '', dis(N0)], ['Transparenz entfernen', 'fx.transoff', '', dis(N0)]] },
+      { sub: 'Farbverlauf', items: [['Farbverlauf hinzufügen', 'fx.grad', '', dis(N0)], ['Füllung entfernen', 'fx.nofill', '', dis(N0)]] }, '-',
+      { sub: 'PowerClip', items: [['In Form einfügen…', 'pc.pick', '', dis(N0)], ['Inhalt aus Form herausnehmen', 'obj.ungroup', '', dis(() => !sels().some(o => o.pc))]] }, '-',
+      ['Effekt löschen', 'fx.clear', '', dis(N0)]]],
     ['Bitmaps', [
       ['In Bitmap konvertieren…', 'bmp.convert', '', dis(N0)], '-',
       ['Bitmap anpassen…', 'bmp.adjust', '', dis(noImg)], '-',
@@ -73,7 +79,9 @@
       ['Bitmap vektorisieren…', 'bmp.trace', '', dis(noImg)], ['Blitzvektorisierung', 'bmp.vector', '', dis(noImg)]]],
     ['Text', [
       ['Text bearbeiten…', 'text.edit', 'Strg+Umschalt+T', dis(noText)], '-',
-      ['Konvertieren', 'text.convert', 'Strg+F8', dis(noText)], '-',
+      { sub: 'Format', items: [['Fett', 'text.bold', 'Strg+B', dis(noText)], ['Kursiv', 'text.italic', 'Strg+I', dis(noText)], ['Unterstrichen', 'text.underline', 'Strg+U', dis(noText)]] },
+      { sub: 'Ausrichtung', items: [['Links', 'text.left', 'Strg+L', dis(noText)], ['Zentriert', 'text.center', 'Strg+E', dis(noText)], ['Rechts', 'text.right', 'Strg+R', dis(noText)]] }, '-',
+      ['Konvertieren', 'text.convert', 'Strg+F8', dis(noText)], ['In Kurven konvertieren', 'obj.curves', 'Strg+Q', dis(noText)], '-',
       ['Text geraderichten', 'text.straight', '', dis(noText)], ['Groß-/Kleinschreibung…', 'text.case', '', dis(noText)]]],
     ['Tabelle', [
       ['Neue Tabelle erstellen…', 'tbl.create'], '-',
@@ -81,13 +89,17 @@
       { sub: 'Löschen', dis: noTable, items: [['Letzte Zeile', 'tbl.delRow'], ['Letzte Spalte', 'tbl.delCol'], ['Tabelle', 'tbl.delTable']] },
       { sub: 'Verteilen', dis: noTable, items: [['Zeilen gleichmäßig verteilen', 'tbl.distRows'], ['Spalten gleichmäßig verteilen', 'tbl.distCols']] }]],
     ['Extras', [
-      ['Optionen…', 'tools.options', 'Strg+J'], '-', ['Einstellungen als Standard speichern…', 'tools.saveDefaults']]],
+      ['Optionen…', 'tools.options', 'Strg+J'], '-',
+      { sub: 'Farbmodus', items: [['CMYK', 'mode.cmyk', '', both(chk(() => SD.doc().colorMode === 'CMYK'), { radio: true })], ['RGB', 'mode.rgb', '', both(chk(() => SD.doc().colorMode === 'RGB'), { radio: true })]] },
+      { sub: 'Einheiten', items: ['mm', 'cm', 'in', 'px', 'pt'].map(u => [{ mm: 'Millimeter', cm: 'Zentimeter', in: 'Zoll', px: 'Pixel', pt: 'Punkt' }[u], 'unit.' + u, '', both(chk(() => SD.cur().units === u), { radio: true })]) }, '-',
+      ['Einstellungen als Standard speichern…', 'tools.saveDefaults']]],
     ['Fenster', [
       ['Fenster aktualisieren', 'win.refresh'], ['Fenster schließen', 'file.close', 'Strg+F4'], ['Alle schließen', 'file.closeall'], '-',
       { sub: 'Andockfenster', items: [['Ausrichten und verteilen', 'win.align', 'Strg+Umschalt+A'], ['Objekte', 'win.objects'], ['Seiten', 'win.pages'], ['Transformation', 'win.transform', 'Alt+F9'], ['Formen', 'win.shapes'], ['Eigenschaften', 'win.props', 'Alt+Eingabe'], '-', ['Alle schließen', 'win.close']] },
       { sub: 'Symbolleisten', items: [['Standard', 'bar.toolbar', '', chk(() => !document.body.classList.contains('hide-toolbar'))], ['Eigenschaftsleiste', 'bar.propbar', '', chk(() => !document.body.classList.contains('hide-propbar'))], ['Werkzeugkasten', 'bar.toolbox', '', chk(() => !document.body.classList.contains('hide-toolbox'))]] },
       { sub: 'Farbpaletten', items: [['Farbpalette', 'bar.palette', '', chk(() => !document.body.classList.contains('hide-palette'))], ['Zuletzt verwendete Farben', 'bar.colorbar', '', chk(() => !document.body.classList.contains('hide-colorbar'))]] }, '-',
-      () => S.docs.map((d, i) => [(d.file || d.doc.name) + (d.dirty ? '*' : ''), 'win.doc', '', { check: () => i === S.ai, radio: true, arg: i }])]]
+      () => S.docs.map((d, i) => [(d.file || d.doc.name) + (d.dirty ? '*' : ''), 'win.doc', '', { check: () => i === S.ai, radio: true, arg: i }])]],
+    ['Hilfe', [['Tastenkürzel…', 'help.keys', 'F1'], '-', ['Über SyZDraw', 'help.about']]]
   ];
   function lastLbl(key, stack) { const a = D_()[key] || []; return stack.length ? a[a.length - 1] : ''; }
   SD.MENUS.length = 0; MENUS.forEach(m => SD.MENUS.push(m));

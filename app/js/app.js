@@ -265,8 +265,10 @@
   }
   function B_textToCurves(o) { return SD.B.textToCurves(o); }
   SD.combine = function () {
-    const sel = SD.selObjs().filter(o => o.type === 'shape' || o.type === 'path'); if (sel.length < 2) return;
     const p = SD.page();
+    const leaves = o => (o.type === 'group' && !o.pc) ? o.children.reduce((a, c) => a.concat(leaves(c)), []) : (o.type === 'shape' || o.type === 'path') ? [o] : [];
+    const tops = SD.selObjs().map(o => ({ o, f: M.findObj(p, o.id) })).filter(x => x.f).sort((a, b) => a.f.i - b.f.i);
+    const sel = tops.reduce((a, x) => a.concat(leaves(x.o)), []); if (sel.length < 2) return;
     // alle in Weltkoordinaten bringen
     const subsAll = [];
     sel.forEach(o => {
@@ -284,8 +286,8 @@
     const first = sel[0], o = M.baseObj('path', { nodes: subsAll[0].nodes, closed: subsAll[0].closed, subs: subsAll.slice(1) });
     o.fill = first.fill ? U.clone(first.fill) : null; o.stroke = U.clone(first.stroke);
     M.normalizePath(o, true);
-    const f0 = M.findObj(p, first.id), layer = f0.layer;
-    SD.removeIds(sel.map(s => s.id));
+    const layer = tops[0].f.layer;
+    SD.removeIds(tops.map(x => x.o.id));
     layer.objs.push(o); SD.setSel([o.id]); SD.commit('Kombinieren');
   };
   SD.breakApart = function () {
@@ -304,13 +306,15 @@
     SD.setSel(ids); SD.commit('Auflösen');
   };
   SD.boolean = function (op) {
-    const sel = SD.selObjs().filter(o => o.type === 'shape' || o.type === 'path');
-    if (sel.length < 2) { SD.toast('Für diese Funktion mindestens zwei Formen auswählen.'); return; }
     const p = SD.page();
-    const order = sel.map(o => ({ o, f: M.findObj(p, o.id) })).sort((a, b) => a.f.i - b.f.i).map(x => x.o);
-    const f0 = M.findObj(p, order[0].id), layer = f0.layer;
+    /* Gruppen (z. B. in Kurven konvertierter Text) werden in ihre Einzelformen zerlegt */
+    const leaves = o => (o.type === 'group' && !o.pc) ? o.children.reduce((a, c) => a.concat(leaves(c)), []) : (o.type === 'shape' || o.type === 'path') ? [o] : [];
+    const tops = SD.selObjs().map(o => ({ o, f: M.findObj(p, o.id) })).filter(x => x.f).sort((a, b) => a.f.i - b.f.i);
+    const order = tops.reduce((a, x) => a.concat(leaves(x.o)), []);
+    if (order.length < 2) { SD.toast('Für diese Funktion mindestens zwei Formen auswählen.'); return; }
+    const layer = tops[0].f.layer;
     const res = SD.B.combine(op === 'subfront' ? order.slice().reverse() : order, op === 'subfront' ? 'subtract' : op);
-    SD.removeIds(order.map(o => o.id));
+    SD.removeIds(tops.map(x => x.o.id));
     if (res) { layer.objs.push(res); SD.setSel([res.id]); } else SD.setSel([]);
     SD.commit(op === 'union' ? 'Vereinen' : op === 'subtract' || op === 'subfront' ? 'Abziehen' : 'Schnittmenge');
   };

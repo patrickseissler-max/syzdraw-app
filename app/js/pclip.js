@@ -19,8 +19,10 @@
   function shapeAt(p, skip) {   // Form unter dem Punkt (auch ohne Füllung)
     const cx = document.createElement('canvas').getContext('2d'), pg = SD.page();
     for (let li = pg.layers.length - 1; li >= 0; li--) { const l = pg.layers[li]; if (!l.visible) continue;
-      for (let i = l.objs.length - 1; i >= 0; i--) { const o = l.objs[i]; if ((skip && skip.includes(o.id)) || o.hidden || o.locked || l.locked || (o.type !== 'shape' && o.type !== 'path') || (o.type === 'path' && !o.closed)) continue;
-        const q = M.toLocal(o, p[0], p[1]); try { if (cx.isPointInPath(new Path2D(M.localD(o)), q[0], q[1], 'evenodd')) return o; } catch (er) { } } }
+      const inShape = o => { if (o.type === 'group') return !o.pc && o.children.some(inShape); if ((o.type !== 'shape' && o.type !== 'path') || (o.type === 'path' && !o.closed)) return false;
+        const q = M.toLocal(o, p[0], p[1]); try { return cx.isPointInPath(new Path2D(M.localD(o)), q[0], q[1], 'evenodd'); } catch (er) { return false; } };
+      for (let i = l.objs.length - 1; i >= 0; i--) { const o = l.objs[i]; if ((skip && skip.includes(o.id)) || o.hidden || o.locked || l.locked) continue;
+        if (inShape(o)) return o; } }
     return null;
   }
   const zOf = o => { const pg = SD.page(); for (let li = 0; li < pg.layers.length; li++) { const i = pg.layers[li].objs.indexOf(o); if (i >= 0) return li * 1e6 + i; } return -1; };
